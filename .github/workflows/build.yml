@@ -1,0 +1,55 @@
+name: Build (unsigned, manual)
+
+# Manual runs only. This repository is public, so macOS runner minutes
+# are free with no usage cap; no paid usage can occur from this workflow.
+# App code does not exist yet, so the job only checks the toolchain
+# and, once an Xcode project appears under app/, builds it unsigned.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-unsigned:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build unsigned (if Xcode project exists)
+        run: |
+          set -euo pipefail
+          project="$(find app -maxdepth 2 -name '*.xcodeproj' -print -quit 2>/dev/null || true)"
+          if [ -z "$project" ]; then
+            echo "No Xcode project under app/ yet; toolchain check only."
+            exit 0
+          fi
+          scheme="$(basename "$project" .xcodeproj)"
+          xcodebuild \
+            -project "$project" \
+            -scheme "$scheme" \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          app_path="$(find build/DerivedData -name '*.app' -maxdepth 6 -print -quit)"
+          mkdir -p build/Payload
+          cp -R "$app_path" build/Payload/
+          (cd build && zip -r MuseCarNavi-unsigned.ipa Payload)
+
+      - name: Upload unsigned IPA artifact
+        if: hashFiles('build/MuseCarNavi-unsigned.ipa') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: MuseCarNavi-unsigned
+          path: build/MuseCarNavi-unsigned.ipa
+          retention-days: 7
