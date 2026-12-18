@@ -20,7 +20,9 @@ jobs:
           repository: Corvelis/irodori-tts-coreml
           ref: 398f4c191b171a9b6b0b4554cae78f8fe5ec65c9
           path: upstream
-
+ - name: Select Xcode 26.3
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+        
       - name: Show toolchain versions
         run: |
           xcodebuild -version
