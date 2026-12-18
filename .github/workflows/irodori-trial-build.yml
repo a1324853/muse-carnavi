@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Corvelis/irodori-tts-coreml
-          ref: 398f4c1
+          ref: 398f4c191b171a9b6b0b4554cae78f8fe5ec65c9
           path: upstream
 
       - name: Show toolchain versions
