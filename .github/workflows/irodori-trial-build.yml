@@ -42,7 +42,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/v5-ios" \
             CODE_SIGNING_ALLOWED=NO \
             ONLY_ACTIVE_ARCH=NO ARCHS=arm64 \
-            build
+            build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | head -20 | sed 's/^/::error::/'; exit 65; }
 
       - name: Package unsigned IPA
         run: |
@@ -76,4 +76,4 @@ jobs:
             --title "IrodoriV5Trial unsigned IPA (run ${GITHUB_RUN_NUMBER})" \
             --notes "Unsigned build of Corvelis/irodori-tts-coreml sample app IrodoriV5Trial @398f4c1 for SideStore re-signing. Model (~1.5GB) downloads in-app on first launch." \
             build/IrodoriV5Trial-unsigned.ipa \
-            build/IrodoriV5Trial-unsigned.ipa.sha256build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | head -20 | sed 's/^/::error::/'; exit 65; }
+            build/IrodoriV5Trial-unsigned.ipa.sha256
