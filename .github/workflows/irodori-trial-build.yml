@@ -37,7 +37,6 @@ jobs:
             -project Examples/IrodoriV5Trial.xcodeproj \
             -scheme IrodoriV5Trial \
             -configuration Release \
-            -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/v5-ios" \
             CODE_SIGNING_ALLOWED=NO \
