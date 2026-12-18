@@ -33,6 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           cd upstream
+          sed -i '' '114s/.*/ return first.prefix + (source as NSString).substring(with: NSRange(first.start..<last.end, in: source)) + last.suffix/' Sources/IrodoriTTSV5/V5Tokenizer.swift
           xcodebuild \
             -project Examples/IrodoriV5Trial.xcodeproj \
             -scheme IrodoriV5Trial \
