@@ -1,0 +1,75 @@
+name: Irodori trial build (unsigned IPA)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/irodori-trial-build.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout upstream irodori-tts-coreml (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: Corvelis/irodori-tts-coreml
+          ref: 398f4c1
+          path: upstream
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build IrodoriV5Trial unsigned
+        run: |
+          set -euo pipefail
+          cd upstream
+          xcodebuild \
+            -project Examples/IrodoriV5Trial.xcodeproj \
+            -scheme IrodoriV5Trial \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/v5-ios" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          app_path="$(find "$RUNNER_TEMP/v5-ios/Build/Products" -name 'IrodoriV5Trial.app' -maxdepth 3 -print -quit)"
+          echo "app: $app_path"
+          test -n "$app_path"
+          mkdir -p build/Payload
+          cp -R "$app_path" build/Payload/
+          (cd build && zip -r IrodoriV5Trial-unsigned.ipa Payload)
+          ls -lh build/IrodoriV5Trial-unsigned.ipa
+          shasum -a 256 build/IrodoriV5Trial-unsigned.ipa | tee build/IrodoriV5Trial-unsigned.ipa.sha256
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IrodoriV5Trial-unsigned
+          path: |
+            build/IrodoriV5Trial-unsigned.ipa
+            build/IrodoriV5Trial-unsigned.ipa.sha256
+          retention-days: 14
+
+      - name: Publish IPA as release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="irodori-trial-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "IrodoriV5Trial unsigned IPA (run ${GITHUB_RUN_NUMBER})" \
+            --notes "Unsigned build of Corvelis/irodori-tts-coreml sample app IrodoriV5Trial @398f4c1 for SideStore re-signing. Model (~1.5GB) downloads in-app on first launch." \
+            build/IrodoriV5Trial-unsigned.ipa \
+            build/IrodoriV5Trial-unsigned.ipa.sha256
