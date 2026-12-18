@@ -41,6 +41,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/v5-ios" \
             CODE_SIGNING_ALLOWED=NO \
+            ONLY_ACTIVE_ARCH=NO ARCHS=arm64 \
             build
 
       - name: Package unsigned IPA
